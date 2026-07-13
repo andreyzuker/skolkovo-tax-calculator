@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ИП на УСН vs Сколково — калькулятор</title>
+<style>
+  :root{
+    --paper:#F7F8F6; --card:#FFFFFF; --ink:#1C2321; --muted:#5C6660;
+    --line:#DCE1DC; --line-soft:#EAEDEA;
+    --sk:#2E7D4F; --sk-deep:#1F5E3A; --sk-soft:#E4F0E8;
+    --ip:#4B5488; --ip-deep:#3A4270; --ip-soft:#E9EBF4;
+    --warn:#B4540A; --warn-soft:#FBEEE2;
+    --neg:#A33B2E;
+    --mono:'Cascadia Mono',Consolas,'Courier New',monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font:15px/1.5 'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:28px 20px 60px}
+  header.top{margin-bottom:22px}
+  .eyebrow{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 6px}
+  h1{font-size:26px; line-height:1.2; margin:0 0 8px; text-wrap:balance; font-weight:650}
+  .sub{color:var(--muted); max-width:64ch; margin:0}
+
+  .grid{display:grid; grid-template-columns:330px minmax(0,1fr); gap:22px; align-items:start}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr} .panel{position:static} }
+
+  /* ---------- панель ввода ---------- */
+  .panel{position:sticky; top:16px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px}
+  .panel h2{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:18px 0 10px; font-weight:600}
+  .panel h2:first-child{margin-top:0}
+  .field{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px}
+  .field label{flex:1; font-size:13.5px}
+  .field .inp{display:flex; align-items:center; gap:6px}
+  input[type=text]{
+    width:118px; padding:6px 8px; border:1px solid var(--line); border-radius:6px;
+    font-family:var(--mono); font-size:13.5px; text-align:right; color:var(--ink); background:#fff;
+    font-variant-numeric:tabular-nums;
+  }
+  input[type=text].narrow{width:72px}
+  input[type=text]:focus{outline:2px solid var(--sk); outline-offset:1px; border-color:var(--sk)}
+  .unit{font-size:12px; color:var(--muted); min-width:26px}
+  details.const{margin-top:14px; border-top:1px dashed var(--line); padding-top:10px}
+  details.const summary{cursor:pointer; font-size:13px; color:var(--muted)}
+  details.const summary:focus-visible{outline:2px solid var(--sk); outline-offset:2px}
+  details.const .field{margin-top:9px}
+  .hint{font-size:12px; color:var(--muted); margin:10px 0 0; line-height:1.45}
+
+  /* ---------- результаты ---------- */
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  @media (max-width:680px){ .cards{grid-template-columns:1fr} }
+  .card{background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  .card .head{padding:13px 16px; color:#fff; display:flex; justify-content:space-between; align-items:baseline; gap:8px}
+  .card.ip .head{background:var(--ip-deep)}
+  .card.sk .head{background:var(--sk-deep)}
+  .card .head .name{font-weight:650; font-size:15px}
+  .card .head .tag{font-size:11.5px; opacity:.85}
+  .rows{padding:10px 16px 14px}
+  .row{display:flex; justify-content:space-between; gap:12px; padding:5.5px 0; border-bottom:1px solid var(--line-soft); font-size:13.5px}
+  .row:last-child{border-bottom:none}
+  .row .lbl{color:var(--ink)}
+  .row .lbl small{display:block; color:var(--muted); font-size:11.5px; line-height:1.35}
+  .val{font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+  .row.total{border-top:1.5px solid var(--ink); border-bottom:none; margin-top:4px; padding-top:9px; font-weight:650}
+  .row.money .val{font-weight:650}
+  .card.ip .row.money .val{color:var(--ip-deep)}
+  .card.sk .row.money .val{color:var(--sk-deep)}
+  .zero{color:var(--muted)}
+  .negval{color:var(--neg)}
+
+  .warns{margin:14px 0 0; display:flex; flex-direction:column; gap:8px}
+  .warn{background:var(--warn-soft); border:1px solid #EAC9A8; color:#7A3E0C; border-radius:8px; padding:9px 12px; font-size:13px}
+
+  /* ---------- вердикт ---------- */
+  .verdict{margin-top:18px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px}
+  .verdict .big{font-size:19px; font-weight:650; margin:0 0 2px}
+  .verdict .big .amount{font-family:var(--mono); font-variant-numeric:tabular-nums}
+  .verdict .big.skwin{color:var(--sk-deep)}
+  .verdict .big.ipwin{color:var(--ip-deep)}
+  .verdict .note{color:var(--muted); font-size:13px; margin:0}
+
+  /* полосы распределения */
+  .bars{margin-top:16px; display:flex; flex-direction:column; gap:12px}
+  .barrow .cap{display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:4px}
+  .bar{display:flex; height:26px; border-radius:6px; overflow:hidden; border:1px solid var(--line)}
+  .seg{height:100%}
+  .seg.opex{background:#CFD5CF}
+  .seg.fot{background:#B9C4BC}
+  .seg.tax{background:#8A5A3B}
+  .barrow.ip .seg.own{background:var(--ip)}
+  .barrow.sk .seg.own{background:var(--sk)}
+  .seg.ret{background:#9CC3AB}
+  .legend{display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; font-size:12px; color:var(--muted)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .sw{width:12px; height:12px; border-radius:3px; display:inline-block; border:1px solid rgba(0,0,0,.12)}
+
+  /* откуда разница */
+  .delta{margin-top:18px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px}
+  .delta h3{font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; font-weight:600}
+  .delta .row{font-size:13.5px}
+  .delta .val.plus{color:var(--sk-deep)}
+  .delta .val.minus{color:var(--neg)}
+
+  .foot{margin-top:20px; font-size:12px; color:var(--muted); line-height:1.55; max-width:80ch}
+  .foot ul{margin:6px 0 0; padding-left:18px}
+  .foot li{margin-bottom:3px}
+  @media (prefers-reduced-motion:no-preference){
+    .val{transition:color .15s}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Налоговое моделирование · 2026</p>
+    <h1>ИП на УСН 6% + НДС vs компания в Сколково на ОСНО</h1>
+    <p class="sub">Одинаковый бизнес, одинаковые деньги от клиентов — два налоговых контура. Все параметры правятся, расчёт мгновенный.</p>
+  </header>
+
+  <div class="grid">
+    <!-- ==================== ПАНЕЛЬ ВВОДА ==================== -->
+    <aside class="panel" aria-label="Параметры">
+      <h2>Бизнес</h2>
+      <div class="field">
+        <label for="turnover">Оборот в год (поступления от клиентов)</label>
+        <span class="inp"><input type="text" id="turnover" value="100 000 000" inputmode="numeric"><span class="unit">₽</span></span>
+      </div>
+      <div class="field">
+        <label for="expenses">Расходы без ФОТ (закупки, аренда, подряд)</label>
+        <span class="inp"><input type="text" id="expenses" class="narrow" value="40" inputmode="decimal"><span class="unit">%</span></span>
+      </div>
+
+      <h2>Персонал</h2>
+      <div class="field">
+        <label for="staff">Сотрудников</label>
+        <span class="inp"><input type="text" id="staff" class="narrow" value="10" inputmode="numeric"><span class="unit">чел</span></span>
+      </div>
+      <div class="field">
+        <label for="salary">Средняя зарплата (до НДФЛ)</label>
+        <span class="inp"><input type="text" id="salary" value="150 000" inputmode="numeric"><span class="unit">₽/мес</span></span>
+      </div>
+
+      <h2>Вывод денег владельцу</h2>
+      <div class="field">
+        <label for="payout">Доля прибыли к выводу<br><small style="color:var(--muted)">ИП забирает свободно; ООО — дивиденды с НДФЛ</small></label>
+        <span class="inp"><input type="text" id="payout" class="narrow" value="100" inputmode="decimal"><span class="unit">%</span></span>
+      </div>
+
+      <h2>Ставки</h2>
+      <div class="field">
+        <label for="usnRate">УСН «Доходы»</label>
+        <span class="inp"><input type="text" id="usnRate" class="narrow" value="6" inputmode="decimal"><span class="unit">%</span></span>
+      </div>
+      <div class="field">
+        <label for="vatRate">НДС упрощенца (5 / 7 / 22)</label>
+        <span class="inp"><input type="text" id="vatRate" class="narrow" value="7" inputmode="decimal"><span class="unit">%</span></span>
+      </div>
+
+      <details class="const">
+        <summary>Константы 2026 — можно править</summary>
+        <div class="field">
+          <label for="mrot">МРОТ</label>
+          <span class="inp"><input type="text" id="mrot" value="27 093" inputmode="numeric"><span class="unit">₽</span></span>
+        </div>
+        <div class="field">
+          <label for="base">Предельная база по взносам (год)</label>
+          <span class="inp"><input type="text" id="base" value="2 979 000" inputmode="numeric"><span class="unit">₽</span></span>
+        </div>
+        <div class="field">
+          <label for="fixIp">Фиксированные взносы ИП</label>
+          <span class="inp"><input type="text" id="fixIp" value="57 390" inputmode="numeric"><span class="unit">₽</span></span>
+        </div>
+        <div class="field">
+          <label for="cap1">Потолок взноса 1% с дохода &gt; 300 тыс.</label>
+          <span class="inp"><input type="text" id="cap1" value="321 818" inputmode="numeric"><span class="unit">₽</span></span>
+        </div>
+        <div class="field">
+          <label for="trauma">Взносы на травматизм</label>
+          <span class="inp"><input type="text" id="trauma" class="narrow" value="0,2" inputmode="decimal"><span class="unit">%</span></span>
+        </div>
+        <div class="field">
+          <label for="divThr">Порог НДФЛ 15% по дивидендам</label>
+          <span class="inp"><input type="text" id="divThr" value="2 400 000" inputmode="numeric"><span class="unit">₽</span></span>
+        </div>
+      </details>
+
+      <p class="hint">НДС у ИП считается «в цене» (7/107 от оборота): клиенты обоих вариантов платят одну и ту же сумму. НДФЛ сотрудников не учитывается — он одинаков и удерживается из зарплаты.</p>
+    </aside>
+
+    <!-- ==================== РЕЗУЛЬТАТЫ ==================== -->
+    <main>
+      <div class="cards">
+        <!-- ИП -->
+        <section class="card ip" aria-label="ИП на УСН">
+          <div class="head"><span class="name">ИП · УСН «Доходы»</span><span class="tag">+ НДС без вычетов</span></div>
+          <div class="rows" id="ipRows"></div>
+        </section>
+        <!-- Сколково -->
+        <section class="card sk" aria-label="Сколково на ОСНО">
+          <div class="head"><span class="name">ООО · Сколково · ОСНО</span><span class="tag">прибыль 0% · НДС освобождён</span></div>
+          <div class="rows" id="skRows"></div>
+        </section>
+      </div>
+
+      <div class="warns" id="warns"></div>
+
+      <div class="verdict">
+        <p class="big" id="verdictLine"></p>
+        <p class="note" id="verdictNote"></p>
+        <div class="bars">
+          <div class="barrow ip">
+            <div class="cap"><span>ИП на УСН — куда уходит оборот</span><span id="ipBarCap"></span></div>
+            <div class="bar" id="ipBar"></div>
+          </div>
+          <div class="barrow sk">
+            <div class="cap"><span>Сколково — куда уходит оборот</span><span id="skBarCap"></span></div>
+            <div class="bar" id="skBar"></div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="sw" style="background:#CFD5CF"></i>Расходы</span>
+          <span><i class="sw" style="background:#B9C4BC"></i>ФОТ</span>
+          <span><i class="sw" style="background:#8A5A3B"></i>Налоги и взносы</span>
+          <span><i class="sw" style="background:var(--ip)"></i>/<i class="sw" style="background:var(--sk)"></i>Владельцу на руки</span>
+          <span><i class="sw" style="background:#9CC3AB"></i>Осталось в компании</span>
+        </div>
+      </div>
+
+      <div class="delta">
+        <h3>Откуда берётся разница (₽/год, «+» в пользу Сколково)</h3>
+        <div id="deltaRows"></div>
+      </div>
+
+      <div class="foot">
+        <strong>Допущения модели.</strong>
+        <ul>
+          <li>Оборот — фактические поступления от клиентов, одинаковые в обоих вариантах. Входной НДС от поставщиков никто не принимает к вычету (ИП на пониженной ставке — нельзя, сколковец освобождён), поэтому расходы сопоставимы.</li>
+          <li>ИП: УСН-налог считается с дохода без НДС и уменьшается на страховые взносы (не более 50% при наличии сотрудников, до 100% — без них). Взносы за сотрудников — общий тариф 2026: 30% до предельной базы, 15,1% свыше (льгота МСП с 2026 отменена).</li>
+          <li>Сколково: освобождение от налога на прибыль (ст. 246.1 НК) и НДС (ст. 145.1 НК), взносы 30% в пределах 1,5 МРОТ и 15% свыше (п. 2.4 ст. 427 НК). Предполагается, что статус и уведомления в ФНС в порядке.</li>
+          <li>Вывод денег: ИП распоряжается остатком свободно; ООО платит НДФЛ с дивидендов 13% до порога и 15% свыше.</li>
+          <li>Модель годовая, без НДФЛ сотрудников, без учёта переходных периодов и региональных ставок УСН.</li>
+        </ul>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const fields = ['turnover','expenses','staff','salary','payout','usnRate','vatRate','mrot','base','fixIp','cap1','trauma','divThr'];
+  const moneyFields = new Set(['turnover','salary','mrot','base','fixIp','cap1','divThr']);
+
+  const fmtInt = new Intl.NumberFormat('ru-RU', {maximumFractionDigits:0});
+  function rub(v){
+    const neg = v < 0;
+    const s = fmtInt.format(Math.round(Math.abs(v)));
+    return (neg ? '−' : '') + s + ' ₽';
+  }
+  function pct(v){ return (Math.round(v*10)/10).toLocaleString('ru-RU') + '%'; }
+  function num(id){
+    const raw = $(id).value.replace(/\s| /g,'').replace(',','.');
+    const v = parseFloat(raw);
+    return isFinite(v) ? v : 0;
+  }
+
+  function row(lbl, val, opts={}){
+    const cls = ['row'];
+    if(opts.total) cls.push('total');
+    if(opts.money) cls.push('money');
+    const vcls = ['val'];
+    if(opts.zero) vcls.push('zero');
+    if(opts.neg) vcls.push('negval');
+    const small = opts.small ? '<small>'+opts.small+'</small>' : '';
+    return '<div class="'+cls.join(' ')+'"><span class="lbl">'+lbl+small+'</span><span class="'+vcls.join(' ')+'">'+val+'</span></div>';
+  }
+
+  function seg(cls, share){
+    if(share <= 0) return '';
+    return '<div class="seg '+cls+'" style="width:'+(share*100)+'%"></div>';
+  }
+
+  function calc(){
+    const T = num('turnover');
+    const e = num('expenses')/100;
+    const N = Math.max(0, Math.round(num('staff')));
+    const s = num('salary');
+    const p = Math.min(100, Math.max(0, num('payout')))/100;
+    const usnRate = num('usnRate')/100;
+    const r = num('vatRate');
+    const MROT = num('mrot');
+    const BASE = num('base');
+    const FIX = num('fixIp');
+    const CAP1 = num('cap1');
+    const trRate = num('trauma')/100;
+    const DIVTHR = num('divThr');
+
+    const FOT = N * s * 12;
+    const OPEX = T * e;
+    const trauma = FOT * trRate;
+
+    /* ---------- ИП: УСН Доходы + НДС ---------- */
+    const vat = T * r / (100 + r);
+    const usnBase = T - vat;
+    const S = s * 12; // годовая зп одного сотрудника
+    const empIP = N * (0.30 * Math.min(S, BASE) + 0.151 * Math.max(0, S - BASE));
+    const one = Math.min(Math.max(0, usnBase - 300000) * 0.01, CAP1);
+    const contribIP = empIP + FIX + one;
+    const usnGross = usnBase * usnRate;
+    const reduceLim = usnGross * (N > 0 ? 0.5 : 1);
+    const usnDue = Math.max(0, usnGross - Math.min(contribIP, reduceLim));
+    const netIP = T - vat - OPEX - FOT - contribIP - trauma - usnDue;
+    const taxesIP = vat + usnDue + contribIP + trauma;
+
+    /* ---------- Сколково: ОСНО с освобождениями ---------- */
+    const thr = 1.5 * MROT;
+    const empSK = N * 12 * (0.30 * Math.min(s, thr) + 0.15 * Math.max(0, s - thr));
+    const profit = T - OPEX - FOT - empSK - trauma;
+    const div = Math.max(0, profit) * p;
+    const ndfl = 0.13 * Math.min(div, DIVTHR) + 0.15 * Math.max(0, div - DIVTHR);
+    const ownerSK = div - ndfl;
+    const retained = Math.max(0, profit) - div + Math.min(0, profit); // при убытке retained = profit
+    const taxesSKco = empSK + trauma;
+    const taxesSK = taxesSKco + ndfl;
+
+    /* ---------- карточка ИП ---------- */
+    $('ipRows').innerHTML =
+      row('Выручка (с НДС в цене)', rub(T)) +
+      row('НДС ' + r.toLocaleString('ru-RU') + '/' + (100+r).toLocaleString('ru-RU') + ' изнутри', rub(vat)) +
+      row('Расходы без ФОТ', rub(OPEX)) +
+      row('ФОТ (' + N + ' × ' + rub(s) + '/мес)', rub(FOT)) +
+      row('Взносы за сотрудников — общий тариф', rub(empIP), {small:'30% до предельной базы, 15,1% свыше'}) +
+      row('Взносы ИП: фиксированные + 1%', rub(FIX + one)) +
+      row('Травматизм', rub(trauma)) +
+      row('УСН ' + pct(usnRate*100) + ' к уплате', rub(usnDue), {small:'начислено ' + rub(usnGross) + ', уменьшен на взносы (лимит ' + (N>0?'50':'100') + '%)'}) +
+      row('Итого налогов и взносов', rub(taxesIP) + ' · ' + pct(T ? taxesIP/T*100 : 0), {total:true}) +
+      row('Владельцу на руки', rub(netIP), {total:true, money:true, neg: netIP<0, small:'ИП выводит без дополнительного налога'});
+
+    /* ---------- карточка Сколково ---------- */
+    $('skRows').innerHTML =
+      row('Выручка (без НДС)', rub(T)) +
+      row('НДС', '0 ₽', {zero:true}) +
+      row('Расходы без ФОТ', rub(OPEX)) +
+      row('ФОТ (' + N + ' × ' + rub(s) + '/мес)', rub(FOT)) +
+      row('Взносы за сотрудников — тариф Сколково', rub(empSK), {small:'30% до 1,5 МРОТ (' + rub(thr) + '/мес), 15% свыше'}) +
+      row('Травматизм', rub(trauma)) +
+      row('Налог на прибыль', '0 ₽', {zero:true, small:'освобождение по ст. 246.1 НК'}) +
+      row('Прибыль до вывода', rub(profit), {neg: profit<0}) +
+      row('НДФЛ с дивидендов (' + Math.round(p*100) + '% прибыли)', rub(ndfl), {small:'13% до ' + rub(DIVTHR) + ', 15% свыше'}) +
+      row('Итого налогов и взносов', rub(taxesSK) + ' · ' + pct(T ? taxesSK/T*100 : 0), {total:true, small:'компания ' + rub(taxesSKco) + ' + НДФЛ ' + rub(ndfl)}) +
+      row('Владельцу на руки', rub(ownerSK), {total:true, money:true}) +
+      (p < 1 ? row('Осталось в компании (не обложено)', rub(retained)) : '');
+
+    /* ---------- предупреждения ---------- */
+    const warns = [];
+    if(usnBase > 450000000) warns.push('Доход ИП превышает лимит УСН (~450 млн ₽) — упрощёнка недоступна, вариант ИП в таком масштабе нереализуем.');
+    else if(usnBase > 250000000 && r < 7) warns.push('Доход ИП выше 250 млн ₽ — пониженная ставка НДС минимум 7%, а не ' + r + '%.');
+    if(usnBase > 0 && usnBase < 20000000 && r > 0) warns.push('Доход ниже 20 млн ₽ — в 2026 ИП на УСН вообще освобождён от НДС: поставьте ставку 0 для честного сравнения.');
+    if(T > 1000000000) warns.push('Оборот выше 1 млрд ₽/год — у сколковской компании включается счётчик совокупной прибыли (порог 300 млн ₽, дальше потеря льгот с пенями).');
+    if(profit > 300000000) warns.push('Прибыль выше 300 млн ₽ — при обороте свыше 1 млрд ₽ сколковские освобождения будут утрачены. Модель этого не учитывает.');
+    $('warns').innerHTML = warns.map(w => '<div class="warn">⚠ ' + w + '</div>').join('');
+
+    /* ---------- вердикт ---------- */
+    const ownerIPtotal = netIP;
+    const diff = ownerSK - ownerIPtotal;
+    const v = $('verdictLine');
+    if(Math.abs(diff) < 1000){
+      v.className = 'big';
+      v.textContent = 'Паритет: разница меньше 1 тыс. ₽ в год.';
+    } else if(diff > 0){
+      v.className = 'big skwin';
+      v.innerHTML = 'Сколково выгоднее: владелец получает больше на <span class="amount">' + rub(diff) + '</span> в год.';
+    } else {
+      v.className = 'big ipwin';
+      v.innerHTML = 'ИП на УСН выгоднее: владелец получает больше на <span class="amount">' + rub(-diff) + '</span> в год.';
+    }
+    $('verdictNote').textContent = 'Сравнение по деньгам на руках у владельца при выводе ' + Math.round(p*100) + '% прибыли. Совокупная нагрузка: ИП — ' + pct(T ? taxesIP/T*100 : 0) + ' от оборота, Сколково — ' + pct(T ? taxesSK/T*100 : 0) + '.';
+
+    /* ---------- полосы ---------- */
+    if(T > 0){
+      const ipOwn = Math.max(0, netIP);
+      $('ipBar').innerHTML = seg('opex', OPEX/T) + seg('fot', FOT/T) + seg('tax', taxesIP/T) + seg('own', ipOwn/T);
+      $('ipBarCap').textContent = 'владельцу ' + pct(ipOwn/T*100);
+      const skOwn = Math.max(0, ownerSK), skRet = Math.max(0, retained);
+      $('skBar').innerHTML = seg('opex', OPEX/T) + seg('fot', FOT/T) + seg('tax', taxesSK/T) + seg('own', skOwn/T) + seg('ret', skRet/T);
+      $('skBarCap').textContent = 'владельцу ' + pct(skOwn/T*100) + (skRet > 0 ? ' + в компании ' + pct(skRet/T*100) : '');
+    } else {
+      $('ipBar').innerHTML = ''; $('skBar').innerHTML = '';
+      $('ipBarCap').textContent = ''; $('skBarCap').textContent = '';
+    }
+
+    /* ---------- откуда разница ---------- */
+    const dVat = vat;
+    const dUsn = usnDue;
+    const dContrib = contribIP - empSK;
+    const dNdfl = -ndfl;
+    function drow(lbl, v){
+      const sign = v >= 0 ? '+' : '−';
+      const cls = v >= 0 ? 'plus' : 'minus';
+      return '<div class="row"><span class="lbl">'+lbl+'</span><span class="val '+cls+'">'+sign+' '+rub(Math.abs(v)).replace('−','')+'</span></div>';
+    }
+    let deltaHtml =
+      drow('НДС: ИП платит, сколковец освобождён', dVat) +
+      drow('Налог с дохода: УСН у ИП против 0% прибыли', dUsn) +
+      drow('Страховые взносы: общий тариф против сколковского', dContrib) +
+      drow('НДФЛ с дивидендов: платит только ООО', dNdfl);
+    if(p < 1){
+      deltaHtml += drow('Невыведенная прибыль осталась в ООО', retained) ;
+      deltaHtml += '<div class="row total"><span class="lbl">Итого (на руки + в компании)</span><span class="val ' + ((diff+retained) >= 0 ? 'plus' : 'minus') + '">' + ((diff+retained) >= 0 ? '+' : '−') + ' ' + rub(Math.abs(diff + retained)).replace('−','') + '</span></div>';
+    } else {
+      deltaHtml += '<div class="row total"><span class="lbl">Итого в пользу ' + (diff >= 0 ? 'Сколково' : 'ИП') + '</span><span class="val ' + (diff >= 0 ? 'plus' : 'minus') + '">' + (diff >= 0 ? '+' : '−') + ' ' + rub(Math.abs(diff)).replace('−','') + '</span></div>';
+    }
+    $('deltaRows').innerHTML = deltaHtml;
+  }
+
+  /* ---------- форматирование ввода ---------- */
+  fields.forEach(id => {
+    const el = $(id);
+    el.addEventListener('input', () => {
+      if(moneyFields.has(id)){
+        const digits = el.value.replace(/[^\d]/g,'');
+        el.value = digits ? fmtInt.format(parseInt(digits,10)).replace(/ /g,' ') : '';
+      }
+      calc();
+    });
+  });
+
+  calc();
+})();
+</script>
+
+</body>
+</html>
